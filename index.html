@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Para a Melhor Mãe do Mundo 💐</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Press Start 2P',monospace;touch-action:none}
+canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+
+/* INTRO SCREEN */
+#intro{position:fixed;inset:0;background:#000;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;opacity:1;transition:opacity 1.5s}
+#intro.hidden{opacity:0;pointer-events:none}
+#intro-text{color:#fff;font-size:11px;line-height:2.2;text-align:center;max-width:340px;opacity:0;transition:opacity 1s}
+#intro-text.show{opacity:1}
+#intro-tap{color:#ffcc00;font-size:9px;margin-top:30px;opacity:0;animation:blink 1.2s infinite;transition:opacity 1s}
+#intro-tap.show{opacity:1}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+
+/* SIGN OVERLAY */
+#sign-overlay{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;background:rgba(0,0,0,0.88);overflow-y:auto;-webkit-overflow-scrolling:touch}
+#sign-overlay.active{display:flex}
+#sign-content{flex:1;display:flex;flex-direction:column;justify-content:center;padding:24px 20px 100px 20px;min-height:100%}
+#sign-title{color:#ffcc00;font-size:11px;text-align:center;margin-bottom:20px;text-shadow:0 0 10px rgba(255,204,0,0.5)}
+#sign-text{color:#fff;font-size:10px;line-height:2.4;text-align:center;max-width:360px;margin:0 auto;word-wrap:break-word}
+#sign-continue{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);color:#ffcc00;font-size:9px;opacity:0;transition:opacity 0.5s;animation:blink 1.2s infinite;z-index:51;padding:15px;background:rgba(0,0,0,0.7);border-radius:10px}
+#sign-continue.show{opacity:1}
+
+/* CONTROLS */
+#controls{position:fixed;bottom:20px;left:0;right:0;display:none;justify-content:space-between;padding:0 20px;z-index:40;pointer-events:none}
+#controls.active{display:flex}
+.ctrl-btn{width:70px;height:70px;border-radius:50%;background:rgba(255,255,255,0.15);border:2px solid rgba(255,255,255,0.3);display:flex;align-items:center;justify-content:center;font-size:28px;color:rgba(255,255,255,0.7);pointer-events:auto;-webkit-tap-highlight-color:transparent;transition:background 0.1s}
+.ctrl-btn:active{background:rgba(255,255,255,0.35)}
+.ctrl-btn.right-btn{margin-left:auto}
+
+/* GUIDE */
+#guide{position:fixed;top:15px;left:50%;transform:translateX(-50%);color:#ffcc00;font-size:8px;text-align:center;z-index:45;opacity:0;transition:opacity 0.8s;text-shadow:1px 1px 3px rgba(0,0,0,0.8);padding:8px 14px;background:rgba(0,0,0,0.5);border-radius:8px;max-width:90%;line-height:1.8}
+#guide.show{opacity:1}
+
+/* ENDING OVERLAY */
+#ending{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,0.92);display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#ending.active{display:flex}
+#ending-img{width:150px;height:150px;object-fit:contain;margin-bottom:20px;animation:float 2s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+#ending-text{color:#fff;font-size:10px;line-height:2.4;text-align:center;max-width:340px}
+#ending-heart{font-size:40px;margin-top:20px;animation:heartbeat 1s infinite}
+@keyframes heartbeat{0%,100%{transform:scale(1)}50%{transform:scale(1.2)}}
+#ending-credits{color:#ffcc00;font-size:8px;margin-top:30px;opacity:0.7}
+
+/* PARTICLE EFFECTS */
+.particle{position:fixed;pointer-events:none;z-index:55}
+</style>
+</head>
+<body>
+
+<canvas id="game"></canvas>
+
+<!-- INTRO SCREEN -->
+<div id="intro">
+  <div id="intro-text"></div>
+  <div id="intro-tap">✨ Toque na tela para começar ✨</div>
+</div>
+
+<!-- SIGN OVERLAY -->
+<div id="sign-overlay">
+  <div id="sign-content">
+    <div id="sign-title"></div>
+    <div id="sign-text"></div>
+  </div>
+  <div id="sign-continue">👆 Toque para continuar andando</div>
+</div>
+
+<!-- GUIDE -->
+<div id="guide"></div>
+
+<!-- CONTROLS -->
+<div id="controls">
+  <div class="ctrl-btn left-btn" id="btn-left">◀</div>
+  <div class="ctrl-btn right-btn" id="btn-right">▶</div>
+</div>
+
+<!-- ENDING -->
+<div id="ending">
+  <img id="ending-img" src="meninafeliz_1.png" alt="Safira feliz">
+  <div id="ending-text"></div>
+  <div id="ending-heart">💐</div>
+  <div id="ending-credits">Com todo meu amor ❤️<br>Feliz Dia das Mães 2026</div>
+</div>
+
+<script>
+// ============ GAME CONFIG ============
+const WORLD_WIDTH = 4200;
+const GROUND_Y = 0.72; // percentage of screen height
+const CHAR_W = 28;
+const CHAR_H = 38;
+const WALK_SPEED = 2.2;
+const GRAVITY = 0.5;
+
+// ============ SIGN TEXTS ============
+const SIGNS = [
+  {
+    x: 500,
+    title: '📖 Capítulo 1 — O Começo de Tudo',
+    text: 'Antes de ser mãe, a senhora era uma menina cheia de sonhos.\n\nTinha medos, tinha dúvidas, tinha noites em que o travesseiro ouviu mais do que qualquer pessoa.\n\nMas tinha no peito algo que ninguém conseguia tirar: uma vontade imensa de amar.\n\nA senhora nem imaginava o quanto esse amor ia crescer... o quanto ele ia mudar absolutamente tudo ao seu redor.\n\nCada escolha, cada passo, cada tropeço daquela menina estava, sem ela saber, construindo o caminho até mim.'
+  },
+  {
+    x: 1200,
+    title: '👶 Capítulo 2 — O Dia Mais Importante',
+    text: 'E então chegou o dia em que a senhora me segurou nos braços pela primeira vez.\n\nNaquele momento, sem manual nenhum, sem saber exatamente o que fazer, sem ter todas as respostas...\n\n...a senhora simplesmente amou.\n\nE esse amor foi o suficiente.\n\nFoi mais do que suficiente.\n\nFoi tudo.\n\nNaquele instante, o mundo inteiro ficou pequeno perto do que a senhora sentiu. E eu, mesmo sem entender nada ainda, já era a pessoa mais amada do mundo.'
+  },
+  {
+    x: 1900,
+    title: '🌧️ Capítulo 3 — Os Dias Difíceis',
+    text: 'Teve dia que a senhora chorou escondida pra eu não ver.\n\nTeve dia que a senhora não dormiu, porque eu estava com febre, com medo, com pesadelo.\n\nTeve dia que a senhora se perguntou se estava fazendo certo. Se era boa o bastante. Se eu ia entender um dia tudo que a senhora fez por mim.\n\nE mesmo assim, no dia seguinte, a senhora levantava. Fazia o café. Arrumava a casa. Cuidava de mim. Sorria pra mim...\n\n...como se nada tivesse acontecido.\n\nMas eu vi, mãe.\n\nEu sempre vi.'
+  },
+  {
+    x: 2600,
+    title: '✨ Capítulo 4 — As Pequenas Coisas',
+    text: 'Eu me lembro do cheiro da sua comida.\n\nDo jeito que a senhora arrumava meu cabelo de manhã cedo. Da sua mão segurando a minha quando eu tinha medo de atravessar a rua.\n\nDo seu colo quando o mundo parecia grande demais.\n\nDo seu "tá tudo bem, meu amor" que consertava qualquer coisa.\n\nDessas coisas que parecem pequenas... mas que construíram quem eu sou.\n\nCada pedacinho de mim tem um pedacinho seu.\n\nE são os melhores pedacinhos.'
+  },
+  {
+    x: 3200,
+    title: '💛 Capítulo 5 — Hoje',
+    text: 'Hoje eu olho pra senhora e vejo a mulher mais incrível que eu conheço.\n\nNão porque a senhora nunca errou.\n\nNão porque a senhora nunca caiu.\n\nMas porque em cada tropeço, em cada lágrima, em cada noite mal dormida, em cada momento de dúvida...\n\n...a senhora escolheu ficar.\n\nA senhora escolheu amar.\n\nA senhora me escolheu.\n\nE se eu tiver metade da pessoa que a senhora é, já vou ser alguém incrível nesse mundo.'
+  }
+];
+
+const ENDING_TEXT = 'Mãe...\n\nSe eu pudesse dar ao mundo inteiro uma coisa, eu daria a senhora como mãe de todo mundo.\n\nMas como não posso, agradeço todos os dias por ter sido eu a pessoa que a senhora escolheu cuidar.\n\nCada abraço seu é meu lugar seguro.\nCada palavra sua é minha direção.\nCada sorriso seu é minha razão de querer ser melhor.\n\nA senhora não é perfeita, mãe.\nA senhora é muito mais do que isso.\nA senhora é real. É minha. É tudo.\n\nFeliz Dia das Mães.\n\nEu te amo mais do que qualquer palavra, qualquer jogo, qualquer homenagem consegue dizer.\n\n...mas eu tentei mesmo assim. 💐';
+
+const BOUQUET_X = 3800;
+
+// ============ STATE ============
+let state = 'intro'; // intro, playing, sign, ending
+let canvas, ctx;
+let screenW, screenH, scale;
+let cameraX = 0;
+let groundLevel;
+let musicStarted = false;
+let audio;
+
+// Character
+let char = { x: 100, y: 0, vy: 0, dir: 1, frame: 0, walking: false, grounded: true };
+let frameTimer = 0;
+
+// Input
+let moveLeft = false, moveRight = false;
+
+// Signs triggered
+let signsRead = new Set();
+let currentSign = -1;
+
+// Particles
+let particles = [];
+
+// Scenery
+let clouds = [];
+let flowers = [];
+let buildings = [];
+let trees = [];
+
+// Bouquet
+let bouquetCollected = false;
+
+// ============ INIT ============
+function init() {
+  canvas = document.getElementById('game');
+  ctx = canvas.getContext('2d');
+  resize();
+  window.addEventListener('resize', resize);
+
+  // Generate world
+  generateWorld();
+
+  // Audio setup
+  audio = new Audio('music.mp3');
+  audio.loop = true;
+  audio.volume = 0.4;
+
+  // Start intro
+  showIntro();
+
+  // Input handlers
+  setupInput();
+
+  // Game loop
+  requestAnimationFrame(loop);
+}
+
+function resize() {
+  screenW = window.innerWidth;
+  screenH = window.innerHeight;
+  canvas.width = screenW;
+  canvas.height = screenH;
+  groundLevel = screenH * GROUND_Y;
+}
+
+// ============ WORLD GENERATION ============
+function generateWorld() {
+  // Clouds
+  for (let i = 0; i < 15; i++) {
+    clouds.push({
+      x: Math.random() * WORLD_WIDTH,
+      y: 30 + Math.random() * 80,
+      w: 60 + Math.random() * 80,
+      h: 25 + Math.random() * 15,
+      speed: 0.1 + Math.random() * 0.2,
+      opacity: 0.4 + Math.random() * 0.4
+    });
+  }
+
+  // Buildings (Victorian style)
+  let bx = 200;
+  while (bx < WORLD_WIDTH - 200) {
+    let bw = 80 + Math.random() * 60;
+    let bh = 100 + Math.random() * 80;
+    buildings.push({
+      x: bx, w: bw, h: bh,
+      color: ['#8B6F5E','#A0826D','#7A6455','#96785E','#B8997A'][Math.floor(Math.random()*5)],
+      roof: ['#6B3A3A','#5C4033','#7B4B3A','#4A3728'][Math.floor(Math.random()*4)],
+      windows: Math.floor(bw / 30),
+      floors: Math.floor(bh / 40),
+      hasChimney: Math.random() > 0.5
+    });
+    bx += bw + 40 + Math.random() * 80;
+  }
+
+  // Trees
+  for (let i = 0; i < 20; i++) {
+    trees.push({
+      x: 100 + Math.random() * (WORLD_WIDTH - 200),
+      size: 30 + Math.random() * 25,
+      shade: Math.random() * 0.3
+    });
+  }
+
+  // Flowers on the ground
+  for (let i = 0; i < 200; i++) {
+    flowers.push({
+      x: Math.random() * WORLD_WIDTH,
+      color: ['#FF6B8A','#FFD93D','#FF8E53','#C084FC','#FB7185','#F472B6','#FBBF24','#FCA5A5','#A78BFA'][Math.floor(Math.random()*9)],
+      size: 3 + Math.random() * 4,
+      phase: Math.random() * Math.PI * 2
+    });
+  }
+}
+
+// ============ INTRO ============
+function showIntro() {
+  const introText = document.getElementById('intro-text');
+  const introTap = document.getElementById('intro-tap');
+
+  const text = 'Mãe, esse joguinho é pra você.\n\nSenta confortável, pega o celular com carinho...\n\ne vem caminhar comigo por uma história\nque só existe porque a senhora existe. 💛';
+
+  let i = 0;
+  introText.classList.add('show');
+
+  function typeIntro() {
+    if (i <= text.length) {
+      introText.innerHTML = text.substring(0, i).replace(/\n/g, '<br>');
+      i++;
+      setTimeout(typeIntro, 70);
+    } else {
+      introTap.classList.add('show');
+    }
+  }
+  setTimeout(typeIntro, 1000);
+
+  // Wait for tap
+  const startHandler = (e) => {
+    e.preventDefault();
+    document.getElementById('intro').classList.add('hidden');
+    setTimeout(() => {
+      document.getElementById('intro').style.display = 'none';
+      startGame();
+    }, 1500);
+    document.removeEventListener('touchstart', startHandler);
+    document.removeEventListener('click', startHandler);
+
+    // Start music
+    if (!musicStarted) {
+      musicStarted = true;
+      audio.play().catch(() => {});
+    }
+  };
+  document.addEventListener('touchstart', startHandler, { passive: false });
+  document.addEventListener('click', startHandler);
+}
+
+// ============ START GAME ============
+function startGame() {
+  state = 'playing';
+  document.getElementById('controls').classList.add('active');
+  char.y = groundLevel - CHAR_H;
+
+  showGuide('Use as setas ◀ ▶ para caminhar →\nAnde para a direita!', 5000);
+}
+
+function showGuide(text, duration = 4000) {
+  const guide = document.getElementById('guide');
+  guide.innerHTML = text.replace(/\n/g, '<br>');
+  guide.classList.add('show');
+  setTimeout(() => guide.classList.remove('show'), duration);
+}
+
+// ============ INPUT ============
+function setupInput() {
+  const btnL = document.getElementById('btn-left');
+  const btnR = document.getElementById('btn-right');
+
+  // Touch
+  btnL.addEventListener('touchstart', (e) => { e.preventDefault(); moveLeft = true; }, { passive: false });
+  btnL.addEventListener('touchend', (e) => { e.preventDefault(); moveLeft = false; }, { passive: false });
+  btnL.addEventListener('touchcancel', () => moveLeft = false);
+
+  btnR.addEventListener('touchstart', (e) => { e.preventDefault(); moveRight = true; }, { passive: false });
+  btnR.addEventListener('touchend', (e) => { e.preventDefault(); moveRight = false; }, { passive: false });
+  btnR.addEventListener('touchcancel', () => moveRight = false);
+
+  // Mouse fallback
+  btnL.addEventListener('mousedown', () => moveLeft = true);
+  btnL.addEventListener('mouseup', () => moveLeft = false);
+  btnL.addEventListener('mouseleave', () => moveLeft = false);
+  btnR.addEventListener('mousedown', () => moveRight = true);
+  btnR.addEventListener('mouseup', () => moveRight = false);
+  btnR.addEventListener('mouseleave', () => moveRight = false);
+
+  // Keyboard fallback
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') moveLeft = true;
+    if (e.key === 'ArrowRight') moveRight = true;
+  });
+  document.addEventListener('keyup', (e) => {
+    if (e.key === 'ArrowLeft') moveLeft = false;
+    if (e.key === 'ArrowRight') moveRight = false;
+  });
+}
+
+// ============ SIGN LOGIC ============
+function checkSigns() {
+  for (let i = 0; i < SIGNS.length; i++) {
+    if (signsRead.has(i)) continue;
+    const sign = SIGNS[i];
+    if (Math.abs(char.x - sign.x) < 40) {
+      signsRead.add(i);
+      currentSign = i;
+      showSign(sign);
+      return;
+    }
+  }
+
+  // Check bouquet
+  if (!bouquetCollected && Math.abs(char.x - BOUQUET_X) < 40) {
+    bouquetCollected = true;
+    showEnding();
+  }
+}
+
+function showSign(sign) {
+  state = 'sign';
+  moveLeft = false;
+  moveRight = false;
+
+  const overlay = document.getElementById('sign-overlay');
+  const title = document.getElementById('sign-title');
+  const textEl = document.getElementById('sign-text');
+  const cont = document.getElementById('sign-continue');
+
+  overlay.classList.add('active');
+  title.textContent = sign.title;
+  textEl.innerHTML = '';
+  cont.classList.remove('show');
+
+  // Hide controls behind overlay
+  // Typewriter effect
+  const fullText = sign.text;
+  let i = 0;
+
+  function typeSign() {
+    if (state !== 'sign') return;
+    if (i <= fullText.length) {
+      let displayed = fullText.substring(0, i).replace(/\n/g, '<br>');
+      textEl.innerHTML = displayed;
+
+      // Auto-scroll to bottom as text appears
+      const content = document.getElementById('sign-content');
+      overlay.scrollTop = overlay.scrollHeight;
+
+      i++;
+      let delay = 45;
+      if (fullText[i-1] === '\n') delay = 200;
+      else if (fullText[i-1] === '.' || fullText[i-1] === '!') delay = 300;
+      else if (fullText[i-1] === ',') delay = 150;
+      else if (fullText[i-1] === '…' || fullText[i-1] === '…') delay = 250;
+
+      setTimeout(typeSign, delay);
+    } else {
+      // Show continue button
+      cont.classList.add('show');
+    }
+  }
+
+  setTimeout(typeSign, 600);
+
+  // Continue handler
+  const continueHandler = (e) => {
+    if (!cont.classList.contains('show')) return;
+    e.preventDefault();
+    overlay.classList.remove('active');
+    cont.classList.remove('show');
+    state = 'playing';
+
+    // Guide after first sign
+    if (currentSign === 0) {
+      showGuide('Continue andando para a direita →\nMais placas te esperam...', 4000);
+    } else if (currentSign === SIGNS.length - 1) {
+      showGuide('Quase lá! Vá até as flores 💐 →', 5000);
+    }
+
+    overlay.removeEventListener('touchstart', continueHandler);
+    overlay.removeEventListener('click', continueHandler);
+  };
+
+  overlay.addEventListener('touchstart', continueHandler, { passive: false });
+  overlay.addEventListener('click', continueHandler);
+}
+
+// ============ ENDING ============
+function showEnding() {
+  state = 'ending';
+  moveLeft = false;
+  moveRight = false;
+  document.getElementById('controls').classList.remove('active');
+
+  const ending = document.getElementById('ending');
+  const textEl = document.getElementById('ending-text');
+  ending.classList.add('active');
+  textEl.innerHTML = '';
+
+  // Spawn hearts
+  spawnHearts();
+
+  // Typewriter for ending
+  let i = 0;
+  function typeEnding() {
+    if (i <= ENDING_TEXT.length) {
+      textEl.innerHTML = ENDING_TEXT.substring(0, i).replace(/\n/g, '<br>');
+      ending.scrollTop = ending.scrollHeight;
+      i++;
+      let delay = 50;
+      if (ENDING_TEXT[i-1] === '\n') delay = 250;
+      else if (ENDING_TEXT[i-1] === '.') delay = 350;
+      else if (ENDING_TEXT[i-1] === ',') delay = 180;
+      setTimeout(typeEnding, delay);
+    }
+  }
+  setTimeout(typeEnding, 1000);
+}
+
+function spawnHearts() {
+  const emojis = ['💐','🌸','🌷','💛','❤️','🌺','🌻'];
+  for (let i = 0; i < 30; i++) {
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.className = 'particle';
+      el.style.left = Math.random() * 100 + '%';
+      el.style.top = '100%';
+      el.style.fontSize = (14 + Math.random() * 18) + 'px';
+      el.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+      el.style.transition = `all ${3 + Math.random()*4}s ease-out`;
+      document.body.appendChild(el);
+      setTimeout(() => {
+        el.style.top = (-20 - Math.random() * 40) + '%';
+        el.style.left = (parseFloat(el.style.left) + (Math.random()-0.5)*30) + '%';
+        el.style.opacity = '0';
+      }, 50);
+      setTimeout(() => el.remove(), 8000);
+    }, i * 300);
+  }
+}
+
+// ============ GAME LOOP ============
+let lastTime = 0;
+function loop(time) {
+  const dt = Math.min(time - lastTime, 33);
+  lastTime = time;
+
+  if (state === 'playing') {
+    update(dt);
+  }
+  render();
+  requestAnimationFrame(loop);
+}
+
+function update(dt) {
+  // Movement
+  char.walking = false;
+  if (moveLeft) {
+    char.x -= WALK_SPEED;
+    char.dir = -1;
+    char.walking = true;
+  }
+  if (moveRight) {
+    char.x += WALK_SPEED;
+    char.dir = 1;
+    char.walking = true;
+  }
+
+  // Clamp
+  char.x = Math.max(10, Math.min(WORLD_WIDTH - 10, char.x));
+
+  // Ground
+  char.y = groundLevel - CHAR_H;
+
+  // Animation
+  frameTimer += dt;
+  if (frameTimer > 180) {
+    frameTimer = 0;
+    char.frame = (char.frame + 1) % 4;
+  }
+
+  // Camera
+  let targetCam = char.x - screenW / 2;
+  targetCam = Math.max(0, Math.min(WORLD_WIDTH - screenW, targetCam));
+  cameraX += (targetCam - cameraX) * 0.08;
+
+  // Cloud movement
+  clouds.forEach(c => {
+    c.x += c.speed;
+    if (c.x > WORLD_WIDTH + 100) c.x = -100;
+  });
+
+  // Check signs
+  checkSigns();
+}
+
+// ============ RENDER ============
+function render() {
+  ctx.clearRect(0, 0, screenW, screenH);
+
+  // === SKY GRADIENT ===
+  let skyGrad = ctx.createLinearGradient(0, 0, 0, screenH);
+  skyGrad.addColorStop(0, '#87CEEB');
+  skyGrad.addColorStop(0.3, '#B8E4F9');
+  skyGrad.addColorStop(0.6, '#FFF3C4');
+  skyGrad.addColorStop(1, '#FFEAA7');
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, screenW, screenH);
+
+  // === SUN ===
+  let sunX = screenW * 0.78;
+  let sunY = screenH * 0.12;
+
+  // Sun glow
+  let sunGlow = ctx.createRadialGradient(sunX, sunY, 20, sunX, sunY, 120);
+  sunGlow.addColorStop(0, 'rgba(255,236,139,0.8)');
+  sunGlow.addColorStop(0.5, 'rgba(255,236,139,0.2)');
+  sunGlow.addColorStop(1, 'rgba(255,236,139,0)');
+  ctx.fillStyle = sunGlow;
+  ctx.fillRect(sunX - 120, sunY - 120, 240, 240);
+
+  // Sun body
+  ctx.fillStyle = '#FFEC8B';
+  ctx.beginPath();
+  ctx.arc(sunX, sunY, 30, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#FFF8DC';
+  ctx.beginPath();
+  ctx.arc(sunX - 5, sunY - 5, 18, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Sun rays
+  ctx.save();
+  ctx.translate(sunX, sunY);
+  ctx.rotate(Date.now() * 0.0003);
+  for (let i = 0; i < 12; i++) {
+    ctx.rotate(Math.PI / 6);
+    ctx.fillStyle = 'rgba(255,236,139,0.25)';
+    ctx.fillRect(-2, 32, 4, 20);
+  }
+  ctx.restore();
+
+  // === CLOUDS ===
+  clouds.forEach(c => {
+    let cx = c.x - cameraX * 0.3;
+    if (cx < -c.w || cx > screenW + c.w) return;
+    ctx.fillStyle = `rgba(255,255,255,${c.opacity})`;
+    // Draw cloud as circles
+    drawCloud(cx, c.y, c.w, c.h);
+  });
+
+  // === DISTANT HILLS ===
+  ctx.fillStyle = '#8FBC8F';
+  ctx.beginPath();
+  ctx.moveTo(0, groundLevel);
+  for (let x = 0; x <= screenW; x += 5) {
+    let wx = x + cameraX * 0.2;
+    let y = groundLevel - 30 - Math.sin(wx * 0.003) * 25 - Math.sin(wx * 0.007) * 15;
+    ctx.lineTo(x, y);
+  }
+  ctx.lineTo(screenW, screenH);
+  ctx.lineTo(0, screenH);
+  ctx.fill();
+
+  // === BUILDINGS ===
+  buildings.forEach(b => {
+    let bx = b.x - cameraX * 0.6;
+    if (bx < -b.w - 20 || bx > screenW + 20) return;
+    let by = groundLevel - b.h;
+
+    // Building body
+    ctx.fillStyle = b.color;
+    ctx.fillRect(bx, by, b.w, b.h);
+
+    // Roof (Victorian peaked)
+    ctx.fillStyle = b.roof;
+    ctx.beginPath();
+    ctx.moveTo(bx - 5, by);
+    ctx.lineTo(bx + b.w / 2, by - 25);
+    ctx.lineTo(bx + b.w + 5, by);
+    ctx.fill();
+
+    // Chimney
+    if (b.hasChimney) {
+      ctx.fillStyle = '#5C4033';
+      ctx.fillRect(bx + b.w * 0.7, by - 35, 10, 20);
+    }
+
+    // Windows
+    for (let fy = 0; fy < b.floors; fy++) {
+      for (let fx = 0; fx < b.windows; fx++) {
+        let wx = bx + 12 + fx * (b.w / b.windows);
+        let wy = by + 15 + fy * 40;
+        ctx.fillStyle = '#FFF8DC';
+        ctx.fillRect(wx, wy, 14, 18);
+        // Window cross
+        ctx.fillStyle = b.color;
+        ctx.fillRect(wx + 6, wy, 2, 18);
+        ctx.fillRect(wx, wy + 8, 14, 2);
+      }
+    }
+
+    // Door
+    ctx.fillStyle = '#4A3728';
+    ctx.fillRect(bx + b.w/2 - 8, by + b.h - 28, 16, 28);
+    ctx.fillStyle = '#FFD700';
+    ctx.fillRect(bx + b.w/2 + 4, by + b.h - 14, 3, 3);
+
+    // Victorian trim
+    ctx.strokeStyle = '#FFF8DC';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(bx + 2, by + 2, b.w - 4, 6);
+  });
+
+  // === TREES ===
+  trees.forEach(t => {
+    let tx = t.x - cameraX * 0.7;
+    if (tx < -50 || tx > screenW + 50) return;
+    let ty = groundLevel;
+
+    // Trunk
+    ctx.fillStyle = '#6B4226';
+    ctx.fillRect(tx - 4, ty - t.size * 0.6, 8, t.size * 0.6);
+
+    // Leaves (circles)
+    ctx.fillStyle = `rgb(${60 + t.shade * 60},${140 + t.shade * 40},${50 + t.shade * 40})`;
+    ctx.beginPath();
+    ctx.arc(tx, ty - t.size * 0.8, t.size * 0.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(tx - t.size * 0.3, ty - t.size * 0.6, t.size * 0.35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(tx + t.size * 0.3, ty - t.size * 0.65, t.size * 0.38, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // === GROUND ===
+  let groundGrad = ctx.createLinearGradient(0, groundLevel, 0, screenH);
+  groundGrad.addColorStop(0, '#7CCD7C');
+  groundGrad.addColorStop(0.15, '#6BB86B');
+  groundGrad.addColorStop(1, '#4A8B4A');
+  ctx.fillStyle = groundGrad;
+  ctx.fillRect(0, groundLevel, screenW, screenH - groundLevel);
+
+  // Grass line detail
+  ctx.strokeStyle = '#5AAF5A';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let x = 0; x < screenW; x += 8) {
+    let wx = x + cameraX;
+    let gy = groundLevel + Math.sin(wx * 0.1) * 2;
+    if (x === 0) ctx.moveTo(x, gy);
+    else ctx.lineTo(x, gy);
+  }
+  ctx.stroke();
+
+  // === FLOWERS ===
+  flowers.forEach(f => {
+    let fx = f.x - cameraX;
+    if (fx < -10 || fx > screenW + 10) return;
+    let fy = groundLevel + 3 + Math.sin(Date.now() * 0.002 + f.phase) * 1.5;
+
+    // Stem
+    ctx.strokeStyle = '#228B22';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(fx, fy);
+    ctx.lineTo(fx, fy - f.size * 1.5);
+    ctx.stroke();
+
+    // Petals
+    ctx.fillStyle = f.color;
+    let pSize = f.size * 0.6;
+    for (let p = 0; p < 5; p++) {
+      let angle = (p / 5) * Math.PI * 2 + Date.now() * 0.001;
+      let px = fx + Math.cos(angle) * pSize;
+      let py = fy - f.size * 1.5 + Math.sin(angle) * pSize;
+      ctx.beginPath();
+      ctx.arc(px, py, pSize * 0.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Center
+    ctx.fillStyle = '#FFD700';
+    ctx.beginPath();
+    ctx.arc(fx, fy - f.size * 1.5, pSize * 0.35, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // === SIGNS ===
+  SIGNS.forEach((s, i) => {
+    let sx = s.x - cameraX;
+    if (sx < -40 || sx > screenW + 40) return;
+    let sy = groundLevel;
+
+    // Post
+    ctx.fillStyle = '#6B4226';
+    ctx.fillRect(sx - 3, sy - 55, 6, 55);
+
+    // Board
+    ctx.fillStyle = signsRead.has(i) ? '#A0826D' : '#D4A574';
+    ctx.fillRect(sx - 28, sy - 70, 56, 28);
+
+    // Board border
+    ctx.strokeStyle = '#4A3728';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(sx - 28, sy - 70, 56, 28);
+
+    // "Leia" text on sign
+    ctx.fillStyle = '#4A3728';
+    ctx.font = '7px "Press Start 2P"';
+    ctx.textAlign = 'center';
+    if (!signsRead.has(i)) {
+      ctx.fillText('📖 Leia!', sx, sy - 52);
+      // Floating arrow indicator
+      let arrowY = sy - 78 + Math.sin(Date.now() * 0.004) * 5;
+      ctx.fillStyle = '#FFD700';
+      ctx.font = '12px sans-serif';
+      ctx.fillText('▼', sx, arrowY);
+    } else {
+      ctx.fillStyle = '#777';
+      ctx.font = '6px "Press Start 2P"';
+      ctx.fillText('✓ Lido', sx, sy - 52);
+    }
+  });
+
+  // === BOUQUET ===
+  if (!bouquetCollected) {
+    let bx = BOUQUET_X - cameraX;
+    if (bx > -40 && bx < screenW + 40) {
+      let by = groundLevel;
+      let bobY = Math.sin(Date.now() * 0.003) * 4;
+
+      // Glow
+      let glow = ctx.createRadialGradient(bx, by - 25 + bobY, 5, bx, by - 25 + bobY, 35);
+      glow.addColorStop(0, 'rgba(255,215,0,0.4)');
+      glow.addColorStop(1, 'rgba(255,215,0,0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(bx - 35, by - 60 + bobY, 70, 70);
+
+      // Stems
+      ctx.strokeStyle = '#228B22';
+      ctx.lineWidth = 2;
+      for (let i = -2; i <= 2; i++) {
+        ctx.beginPath();
+        ctx.moveTo(bx + i * 3, by);
+        ctx.lineTo(bx + i * 5, by - 30 + bobY);
+        ctx.stroke();
+      }
+
+      // Flowers in bouquet
+      const bColors = ['#FF6B8A','#FFD93D','#FF8E53','#C084FC','#FB7185'];
+      for (let i = -2; i <= 2; i++) {
+        ctx.fillStyle = bColors[i + 2];
+        ctx.beginPath();
+        ctx.arc(bx + i * 6, by - 32 + bobY + Math.abs(i) * 3, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#FFD700';
+        ctx.beginPath();
+        ctx.arc(bx + i * 6, by - 32 + bobY + Math.abs(i) * 3, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Sparkles
+      ctx.fillStyle = '#FFD700';
+      for (let i = 0; i < 4; i++) {
+        let angle = Date.now() * 0.002 + i * Math.PI / 2;
+        let sparkX = bx + Math.cos(angle) * 25;
+        let sparkY = by - 25 + bobY + Math.sin(angle) * 15;
+        drawStar(sparkX, sparkY, 2);
+      }
+
+      // Label
+      ctx.fillStyle = '#FFD700';
+      ctx.font = '8px "Press Start 2P"';
+      ctx.textAlign = 'center';
+      ctx.fillText('💐', bx, by - 50 + bobY);
+    }
+  }
+
+  // === CHARACTER ===
+  if (state === 'playing' || state === 'sign') {
+    drawCharacter();
+  }
+
+  // === LIGHT OVERLAY (warm sunlight) ===
+  let lightGrad = ctx.createRadialGradient(screenW * 0.78, screenH * 0.12, 50, screenW * 0.5, screenH * 0.5, screenH);
+  lightGrad.addColorStop(0, 'rgba(255,236,179,0.12)');
+  lightGrad.addColorStop(1, 'rgba(255,200,100,0)');
+  ctx.fillStyle = lightGrad;
+  ctx.fillRect(0, 0, screenW, screenH);
+
+  // Vignette
+  let vig = ctx.createRadialGradient(screenW/2, screenH/2, screenH*0.4, screenW/2, screenH/2, screenH*0.8);
+  vig.addColorStop(0, 'rgba(0,0,0,0)');
+  vig.addColorStop(1, 'rgba(0,0,0,0.15)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, screenW, screenH);
+}
+
+function drawCloud(x, y, w, h) {
+  ctx.beginPath();
+  ctx.arc(x, y, h, 0, Math.PI * 2);
+  ctx.arc(x + w * 0.3, y - h * 0.3, h * 0.8, 0, Math.PI * 2);
+  ctx.arc(x + w * 0.6, y, h * 0.9, 0, Math.PI * 2);
+  ctx.arc(x + w * 0.3, y + h * 0.2, h * 0.6, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawStar(x, y, size) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(Date.now() * 0.003);
+  ctx.fillRect(-size/2, -size*1.5, size, size*3);
+  ctx.fillRect(-size*1.5, -size/2, size*3, size);
+  ctx.restore();
+}
+
+// ============ CHARACTER DRAWING ============
+function drawCharacter() {
+  let cx = char.x - cameraX;
+  let cy = char.y;
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  if (char.dir === -1) {
+    ctx.scale(-1, 1);
+  }
+
+  let bobY = char.walking ? Math.sin(Date.now() * 0.015) * 2 : 0;
+  let legSwing = char.walking ? Math.sin(Date.now() * 0.012) * 4 : 0;
+
+  // Shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.15)';
+  ctx.beginPath();
+  ctx.ellipse(0, CHAR_H, 12, 3, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.translate(0, bobY);
+
+  // === PIXEL CHARACTER ===
+  const px = 2; // pixel size
+
+  // Legs
+  ctx.fillStyle = '#2D2D3D';
+  // Left leg
+  ctx.fillRect(-5 + legSwing * 0.3, 26, 5 * px, 4 * px);
+  // Right leg
+  ctx.fillRect(1 - legSwing * 0.3, 26, 5 * px, 4 * px);
+
+  // Feet
+  ctx.fillStyle = '#4A3728';
+  ctx.fillRect(-6 + legSwing * 0.3, 32, 6 * px, 2 * px);
+  ctx.fillRect(0 - legSwing * 0.3, 32, 6 * px, 2 * px);
+
+  // Body (blue kimono)
+  ctx.fillStyle = '#3B5998';
+  ctx.fillRect(-7, 12, 14, 16);
+  // Darker blue edges
+  ctx.fillStyle = '#2D4373';
+  ctx.fillRect(-7, 12, 2, 16);
+  ctx.fillRect(5, 12, 2, 16);
+
+  // Belt
+  ctx.fillStyle = '#8B4513';
+  ctx.fillRect(-7, 20, 14, 3);
+
+  // Arms
+  ctx.fillStyle = '#3B5998';
+  let armSwing = char.walking ? Math.sin(Date.now() * 0.012) * 6 : 0;
+  // Left arm
+  ctx.save();
+  ctx.translate(-8, 14);
+  ctx.rotate(armSwing * 0.04);
+  ctx.fillRect(-2, 0, 4, 10);
+  // Hand
+  ctx.fillStyle = '#C68E6A';
+  ctx.fillRect(-1, 10, 3, 3);
+  ctx.restore();
+
+  // Right arm
+  ctx.save();
+  ctx.translate(8, 14);
+  ctx.rotate(-armSwing * 0.04);
+  ctx.fillRect(-2, 0, 4, 10);
+  ctx.fillStyle = '#C68E6A';
+  ctx.fillRect(-1, 10, 3, 3);
+  ctx.restore();
+
+  // Neck
+  ctx.fillStyle = '#C68E6A';
+  ctx.fillRect(-2, 9, 4, 4);
+
+  // Head
+  ctx.fillStyle = '#C68E6A';
+  ctx.fillRect(-8, -4, 16, 14);
+
+  // Hair (black)
+  ctx.fillStyle = '#1A1A2E';
+  // Top of head
+  ctx.fillRect(-9, -7, 18, 6);
+  // Side hair left
+  ctx.fillRect(-10, -4, 4, 10);
+  // Side hair right
+  ctx.fillRect(6, -4, 4, 10);
+  // Fringe
+  ctx.fillRect(-8, -4, 16, 3);
+
+  // Hair bun
+  ctx.fillStyle = '#1A1A2E';
+  ctx.beginPath();
+  ctx.arc(0, -10, 6, 0, Math.PI * 2);
+  ctx.fill();
+  // Bun detail
+  ctx.fillStyle = '#2D2D4E';
+  ctx.beginPath();
+  ctx.arc(-1, -11, 3, 0, Math.PI * 2);
+  ctx.fill();
+  // Hair tie
+  ctx.fillStyle = '#C0392B';
+  ctx.fillRect(-2, -6, 4, 2);
+
+  // Eyes
+  ctx.fillStyle = '#1A1A1A';
+  ctx.fillRect(-5, 2, 3, 3);
+  ctx.fillRect(2, 2, 3, 3);
+  // Eye shine
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(-5, 2, 1, 1);
+  ctx.fillRect(2, 2, 1, 1);
+
+  // Blush
+  ctx.fillStyle = 'rgba(255,120,120,0.3)';
+  ctx.fillRect(-7, 5, 3, 2);
+  ctx.fillRect(4, 5, 3, 2);
+
+  // Mouth
+  ctx.fillStyle = '#E74C3C';
+  ctx.fillRect(-1, 6, 2, 1);
+
+  ctx.restore();
+}
+
+// ============ START ============
+window.addEventListener('load', init);
+
+// Prevent default touch behaviors
+document.addEventListener('touchmove', (e) => {
+  if (state !== 'sign' && state !== 'ending') {
+    e.preventDefault();
+  }
+}, { passive: false });
+
+// Prevent zoom
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+document.addEventListener('gesturechange', (e) => e.preventDefault());
+</script>
+</body>
+</html>
